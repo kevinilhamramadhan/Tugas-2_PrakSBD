@@ -1,7 +1,6 @@
 package com.example.sbd_modul2_kel62.controller;
 
 import java.util.List;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -58,9 +57,19 @@ public class MahasiswaController {
                 return i;
         };
 
-        // Helper: generate IRS_ID unik (10 karakter)
+        // Helper: generate IRS_ID dengan format IRS001, IRS002, dst.
         private String generateIrsId() {
-                return UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+                try {
+                        String lastId = jdbcTemplate.queryForObject(
+                                        "SELECT MAX(IRS_ID) FROM IRS WHERE REGEXP_LIKE(IRS_ID, '^IRS[0-9]+$')",
+                                        String.class);
+                        if (lastId != null) {
+                                int lastNum = Integer.parseInt(lastId.substring(3));
+                                return String.format("IRS%03d", lastNum + 1);
+                        }
+                } catch (Exception ignored) {
+                }
+                return "IRS001";
         }
 
         // ===========================
@@ -171,7 +180,7 @@ public class MahasiswaController {
                                         String irsId = generateIrsId();
                                         jdbcTemplate.update(
                                                         "INSERT INTO IRS (IRS_ID, MATKUL_ID, NIM, STATUS) VALUES (?, ?, ?, ?)",
-                                                        irsId, matkulId, mahasiswa.getNim(), "DISETUJUI");
+                                                        irsId, matkulId, mahasiswa.getNim(), "lulus");
                                 }
                         }
 
@@ -252,7 +261,7 @@ public class MahasiswaController {
                                         String irsId = generateIrsId();
                                         jdbcTemplate.update(
                                                         "INSERT INTO IRS (IRS_ID, MATKUL_ID, NIM, STATUS) VALUES (?, ?, ?, ?)",
-                                                        irsId, matkulId, mahasiswa.getNim(), "DISETUJUI");
+                                                        irsId, matkulId, mahasiswa.getNim(), "lulus");
                                 }
                         }
 
